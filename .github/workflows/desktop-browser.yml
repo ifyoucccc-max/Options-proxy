@@ -26,6 +26,20 @@ jobs:
       - name: Check that sites get the desktop layout
         run: test/check.sh build/sim/Debug-iphonesimulator/DesktopBrowser.app
 
+      - name: Build for trying in a web simulator (Appetize.io)
+        run: |
+          xcodebuild -project DesktopBrowser.xcodeproj -target DesktopBrowser \
+            -sdk iphonesimulator -configuration Release \
+            ARCHS="x86_64 arm64" ONLY_ACTIVE_ARCH=NO \
+            SYMROOT="$PWD/build/try" CODE_SIGNING_ALLOWED=NO build
+          lipo -info build/try/Release-iphonesimulator/DesktopBrowser.app/DesktopBrowser
+          (cd build/try/Release-iphonesimulator && zip -qry ../../../DesktopBrowser-simulator.zip DesktopBrowser.app)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DesktopBrowser-simulator
+          path: desktop-browser/DesktopBrowser-simulator.zip
+
       - name: Build the iPhone app (unsigned)
         run: |
           xcodebuild -project DesktopBrowser.xcodeproj -target DesktopBrowser \
