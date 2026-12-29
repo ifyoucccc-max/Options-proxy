@@ -12,6 +12,7 @@ It has an address/search bar, back, forward, reload, tabs and bookmarks.
 - Replaces each page's viewport with a 1280px-wide one, so responsive sites
   pick their desktop layout.
 - Reports a 1280x800 screen with no touch points to page scripts.
+- Turns off link previews and keeps web links from opening phone apps.
 
 Pinch to zoom in. Turning the phone sideways gives a larger view.
 

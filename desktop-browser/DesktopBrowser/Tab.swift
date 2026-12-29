@@ -26,6 +26,8 @@ final class Tab: NSObject, ObservableObject, Identifiable {
 
         webView.customUserAgent = DesktopMode.userAgent
         webView.allowsBackForwardNavigationGestures = true
+        // Link previews are drawn outside this view and can show the phone site.
+        webView.allowsLinkPreview = false
         webView.navigationDelegate = self
         webView.uiDelegate = self
 
@@ -52,16 +54,23 @@ extension Tab: WKNavigationDelegate {
                  decisionHandler: @escaping (WKNavigationActionPolicy, WKWebpagePreferences) -> Void) {
         preferences.preferredContentMode = .desktop
 
-        // Hand mail, phone and similar links to the matching iPhone app.
-        let webSchemes = ["http", "https", "about", "data", "blob", "file"]
-        if let url = navigationAction.request.url,
-           let scheme = url.scheme?.lowercased(),
-           !webSchemes.contains(scheme) {
-            UIApplication.shared.open(url)
-            decisionHandler(.cancel, preferences)
+        let url = navigationAction.request.url
+        let scheme = url?.scheme?.lowercased() ?? ""
+
+        if ["http", "https", "about", "data", "blob", "file"].contains(scheme) {
+            // "allow + 2" is an undocumented WebKit value: load the page here and
+            // do not jump into a phone app (YouTube, Maps and so on) for it.
+            let stayInBrowser = WKNavigationActionPolicy(rawValue: WKNavigationActionPolicy.allow.rawValue + 2)
+            decisionHandler(stayInBrowser ?? .allow, preferences)
             return
         }
-        decisionHandler(.allow, preferences)
+
+        // Mail and phone links go to the matching iPhone app. Other app links are
+        // blocked, so a site cannot switch you to its phone app.
+        if let url, ["mailto", "tel", "sms", "facetime"].contains(scheme) {
+            UIApplication.shared.open(url)
+        }
+        decisionHandler(.cancel, preferences)
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
