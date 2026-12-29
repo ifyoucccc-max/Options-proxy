@@ -1,0 +1,47 @@
+name: Desktop Browser (iPhone)
+
+on:
+  push:
+    paths: ["desktop-browser/**", ".github/workflows/desktop-browser.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: desktop-browser
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build for the simulator
+        run: |
+          xcodebuild -project DesktopBrowser.xcodeproj -target DesktopBrowser \
+            -sdk iphonesimulator -configuration Debug \
+            SYMROOT="$PWD/build/sim" CODE_SIGNING_ALLOWED=NO build
+
+      - name: Check that sites get the desktop layout
+        run: test/check.sh build/sim/Debug-iphonesimulator/DesktopBrowser.app
+
+      - name: Build the iPhone app (unsigned)
+        run: |
+          xcodebuild -project DesktopBrowser.xcodeproj -target DesktopBrowser \
+            -sdk iphoneos -configuration Release \
+            SYMROOT="$PWD/build/device" CODE_SIGNING_ALLOWED=NO build
+          mkdir Payload
+          cp -R build/device/Release-iphoneos/DesktopBrowser.app Payload/
+          zip -qr DesktopBrowser-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DesktopBrowser-ipa
+          path: desktop-browser/DesktopBrowser-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshot
+          path: desktop-browser/screenshot.png

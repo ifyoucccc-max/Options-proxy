@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font: 28px sans-serif; margin: 40px; }
+  .phone { display: none; }
+  @media (max-width: 700px) { .phone { display: block; } .desktop { display: none; } }
+</style>
+</head>
+<body>
+<h1 class="desktop">DESKTOP layout</h1>
+<h1 class="phone">PHONE layout</h1>
+<pre id="out"></pre>
+<script>
+setTimeout(() => {
+  const r = {
+    innerWidth: innerWidth,
+    screenWidth: screen.width,
+    platform: navigator.platform,
+    touch: navigator.maxTouchPoints,
+    phoneCSS: matchMedia('(max-width: 700px)').matches,
+    mobileUA: /iPhone|iPad|Mobile/.test(navigator.userAgent)
+  };
+  document.getElementById('out').textContent = JSON.stringify(r, null, 2);
+  fetch('/report?' + new URLSearchParams(r));
+}, 2000);
+</script>
+</body>
+</html>
